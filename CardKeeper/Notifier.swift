@@ -35,11 +35,7 @@ final class Notifier {
             scheduleAnnualFee(card, center: center)
         }
 
-        if settings.actPush {
-            for act in activities where !act.isDone && act.remind != .none {
-                scheduleActivity(act, cards: cards, center: center)
-            }
-        }
+        // 活动模块已精简移除，不再排程活动提醒
     }
 
     // MARK: 还款提醒

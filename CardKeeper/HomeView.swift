@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct HomeView: View {
     @EnvironmentObject var store: Store
@@ -52,22 +53,17 @@ struct HomeView: View {
                         .padding(.horizontal, 20)
                         .padding(.top, 16)
 
-                    SectionHeader(title: ownerFilter.map { "\($0)的卡片" } ?? "我的卡片",
-                                  trailing: "\(shownCards.count) 张 · 左右滑动")
+                    SectionHeader(title: ownerFilter.map { "\($0)的卡片" } ?? "钱包",
+                                  trailing: "\(shownCards.count) 张")
                         .padding(.horizontal, 20)
 
-                    cardStrip
+                    walletCards
+                        .padding(.horizontal, 20)
 
                     SectionHeader(title: "近期提醒", trailing: "\(alerts.count) 条待处理")
                         .padding(.horizontal, 20)
 
                     alertsCard
-                        .padding(.horizontal, 20)
-
-                    SectionHeader(title: "在用权益", trailing: "本月")
-                        .padding(.horizontal, 20)
-
-                    rightsCard
                         .padding(.horizontal, 20)
                         .padding(.bottom, 18)
                 }
@@ -220,7 +216,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-            Text("卡管家 v2.3")
+            Text("卡管家 v3.0")
                 .font(.system(size: 10))
                 .foregroundColor(.white.opacity(0.28))
                 .padding(.horizontal, 20)
@@ -378,39 +374,94 @@ struct HomeView: View {
         }
     }
 
-    // MARK: 卡片横滑
+    // MARK: 竖向钱包卡片流（Apple Pay 风格）
 
-    private var cardStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                if shownCards.isEmpty {
-                    VStack(spacing: 7) {
-                        Image(systemName: "creditcard")
-                            .font(.system(size: 22))
-                            .foregroundColor(Color(hex: "B8B8BE"))
-                        Text("「\(ownerFilter ?? "")」名下还没有卡片")
-                            .font(.system(size: 12.5))
-                            .foregroundColor(Color(hex: "A0A0A5"))
-                        Text("点右上角 + 添加，编辑卡片时选择归属人")
-                            .font(.system(size: 11))
-                            .foregroundColor(Color(hex: "A0A0A5").opacity(0.75))
-                    }
-                    .frame(width: 296, height: 180)
-                    .background(Palette.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                } else {
-                    ForEach(shownCards) { card in
-                        CardFace(card: card, supplementaryLabel: store.supplementaryLabel(for: card))
-                            .frame(width: 296)
-                            .onTapGesture {
-                                sheet = .edit(card)
-                            }
-                    }
+    /// 卡片按当前屏宽取 1.6:1 的银行卡比例高度
+    private var cardHeight: CGFloat {
+        let screenW = UIScreen.main.bounds.width
+        return (screenW - 40) / 1.6
+    }
+
+    private var walletCards: some View {
+        VStack(spacing: 16) {
+            if shownCards.isEmpty {
+                emptyWalletCard
+            } else {
+                ForEach(shownCards) { card in
+                    CardFace(card: card,
+                             height: cardHeight,
+                             supplementaryLabel: store.supplementaryLabel(for: card))
+                        .onTapGesture {
+                            sheet = .edit(card)
+                        }
                 }
+
+                // 当前分类下直接添加卡片，保证「在指定持卡人名下加卡」
+                addCardInCategory
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 3)
         }
+    }
+
+    private var emptyWalletCard: some View {
+        VStack(spacing: 9) {
+            Image(systemName: "rectangle.stack.badge.plus")
+                .font(.system(size: 28))
+                .foregroundColor(Color(hex: "B8B8BE"))
+            Text(ownerFilter.map { "\($0)名下还没有卡片" } ?? "钱包里还没有卡片")
+                .font(.system(size: 13.5, weight: .medium))
+                .foregroundColor(Color(hex: "8A8A8E"))
+            Text("点下方按钮，把信用卡添加到这个分类")
+                .font(.system(size: 11.5))
+                .foregroundColor(Color(hex: "A0A0A5"))
+
+            Button {
+                sheet = .add
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "plus.circle.fill")
+                    Text(ownerFilter.map { "添加到「\($0)」" } ?? "添加第一张卡")
+                }
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 9)
+                .background(Palette.primaryButton)
+                .clipShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: cardHeight)
+        .background(Palette.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color(hex: "D8D8DE"), lineWidth: 1.5)
+        )
+    }
+
+    private var addCardInCategory: some View {
+        Button {
+            sheet = .add
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "plus.circle")
+                    .font(.system(size: 16, weight: .medium))
+                Text(ownerFilter.map { "在「\($0)」名下添加卡片" } ?? "添加卡片")
+                    .font(.system(size: 13, weight: .medium))
+            }
+            .foregroundColor(Palette.blue)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 15)
+            .background(Palette.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Palette.blue.opacity(0.25), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: 提醒
@@ -447,17 +498,6 @@ struct HomeView: View {
                     trailing: waived ? "可免" : "剩 \(left) 天",
                     warning: !waived))
             }
-        }
-
-        for a in store.activities.filter({ !$0.isDone }).prefix(2) {
-            let left = max(0, DateHelp.daysToDeadline(a.deadline))
-            list.append(AlertItem(
-                icon: "活",
-                color: Palette.purple,
-                title: a.title,
-                subtitle: store.cardName(a.cardID) + " · " + Fmt.monthDay(a.deadline) + " 截止 · 剩 \(left) 天",
-                trailing: a.remainText,
-                warning: false))
         }
 
         return list
@@ -502,32 +542,6 @@ struct HomeView: View {
         .padding(.vertical, 13)
     }
 
-    // MARK: 权益
-
-    private var rightsCard: some View {
-        CardShell {
-            HStack(spacing: 12) {
-                IconBadge(text: "卡", color: Palette.green)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("可参与活动 \(store.activities.filter { !$0.isDone }.count) 个")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(Palette.text)
-                    Text("已完成 \(store.activities.filter { $0.isDone }.count) 个 · 全部清晰可见")
-                        .font(.system(size: 11.5))
-                        .foregroundColor(Palette.sub)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(Color(hex: "C7C7CC"))
-            }
-            .padding(.horizontal, 15)
-            .padding(.vertical, 14)
-        }
-    }
 }
 
 struct AlertItem: Identifiable {

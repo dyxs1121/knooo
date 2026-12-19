@@ -282,9 +282,13 @@ struct PhotoChip: ViewModifier {
 
 struct CardFace: View {
     var card: CreditCard
-    var height: CGFloat = 180
+    /// Apple Pay 钱包卡片高度（宽高比约 1.6:1，首页按屏宽传入）
+    var height: CGFloat = 216
     /// 附属卡时传入主卡标签（如「附属 · 招商 ••4832」），主卡传 nil
     var supplementaryLabel: String? = nil
+
+    private var holderName: String { card.owner ?? "本人" }
+    private var numberText: String { "•••• •••• •••• " + card.last4 }
 
     /// 是否使用照片卡面
     private var isPhoto: Bool {
@@ -311,41 +315,58 @@ struct CardFace: View {
         VStack(alignment: .leading, spacing: 0) {
             topRow
                 .modifier(PhotoChip(enabled: isPhoto, opacity: 0.34))
-            Spacer(minLength: 6)
-            middleRow
+            Spacer(minLength: 8)
+            numberRow
                 .modifier(PhotoChip(enabled: isPhoto, opacity: 0.30))
             Spacer(minLength: 6)
+            middleRow
+                .modifier(PhotoChip(enabled: isPhoto, opacity: 0.28))
+            Spacer(minLength: 8)
             bottomRow
                 .modifier(PhotoChip(enabled: isPhoto, opacity: 0.40))
         }
-        .padding(17)
+        .padding(20)
         .frame(height: height)
+        .frame(maxWidth: .infinity)
         .shadow(color: isPhoto ? Color.black.opacity(0.45) : .clear, radius: 1, x: 0, y: 0)
         .shadow(color: isPhoto ? Color.black.opacity(0.45) : .clear, radius: 3, x: 0, y: 1)
         .background(backgroundLayer)
+        .overlay(scrimLayer)
+        .overlay(shineLayer)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(
-            Group {
-                // 照片卡面：只在文字区（顶部/底部）压暗色渐变，中部留亮展示卡面图案
-                if card.photoData != nil {
-                    VStack(spacing: 0) {
-                        LinearGradient(colors: [Color.black.opacity(0.66), Color.black.opacity(0.0)],
-                                       startPoint: .top, endPoint: .bottom)
-                            .frame(height: height * 0.40)
-                        Color.black.opacity(0.15)
-                        LinearGradient(colors: [Color.black.opacity(0.0), Color.black.opacity(0.78)],
-                                       startPoint: .top, endPoint: .bottom)
-                            .frame(height: height * 0.46)
-                    }
-                    .allowsHitTesting(false)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Color.white.opacity(0.14), lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.22), radius: 18, x: 0, y: 12)
+    }
+
+    /// 照片卡面：只在上下文字区压暗，中部留亮展示图案
+    private var scrimLayer: some View {
+        Group {
+            if isPhoto {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [Color.black.opacity(0.66), Color.black.opacity(0.0)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: height * 0.42)
+                    Color.black.opacity(0.15)
+                    LinearGradient(colors: [Color.black.opacity(0.0), Color.black.opacity(0.80)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: height * 0.46)
                 }
+                .allowsHitTesting(false)
             }
+        }
+    }
+
+    /// Apple Pay 玻璃高光：斜向柔光 + 顶部细亮边
+    private var shineLayer: some View {
+        LinearGradient(
+            colors: [Color.white.opacity(0.16), Color.white.opacity(0.0), Color.white.opacity(0.05)],
+            startPoint: .topLeading, endPoint: .bottomTrailing
         )
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Color.white.opacity(0.10), lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.20), radius: 14, x: 0, y: 10)
+        .blendMode(.screen)
+        .allowsHitTesting(false)
     }
 
     private var topRow: some View {
@@ -371,7 +392,7 @@ struct CardFace: View {
 
             Spacer()
 
-            VStack(alignment: .trailing, spacing: 3) {
+            VStack(alignment: .trailing, spacing: 4) {
                 Text(card.org)
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundColor(.white.opacity(0.75))
@@ -390,26 +411,72 @@ struct CardFace: View {
         }
     }
 
+    /// 卡号行（金属芯片 + 卡号）
+    private var numberRow: some View {
+        HStack(spacing: 12) {
+            chipView
+            Text(numberText)
+                .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                .foregroundColor(.white.opacity(0.96))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 2)
+        }
+    }
+
+    /// 仿 EMV 金属芯片
+    private var chipView: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .fill(LinearGradient(colors: [Color(hex: "E7CE8E"), Color(hex: "B9913F"), Color(hex: "E3C77C")],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+            chipLines
+        }
+        .frame(width: 34, height: 25)
+        .overlay(
+            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .stroke(Color.black.opacity(0.12), lineWidth: 0.5)
+        )
+    }
+
+    private var chipLines: some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(Color.black.opacity(0.22)).frame(height: 0.8)
+            HStack(spacing: 0) {
+                Rectangle().fill(Color.black.opacity(0.18)).frame(width: 0.8)
+                Spacer()
+                Rectangle().fill(Color.black.opacity(0.18)).frame(width: 0.8)
+            }
+            Rectangle().fill(Color.black.opacity(0.22)).frame(height: 0.8)
+        }
+        .padding(.vertical, 6)
+    }
+
+    /// 还款状态胶囊 + 归属人（持卡人）
     private var middleRow: some View {
         HStack(spacing: 8) {
-            Text("•••• •••• •••• " + card.last4)
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundColor(.white.opacity(0.92))
-                .lineLimit(1)
+            Text(card.dueLabel)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(card.isCleared ? Color(hex: "B6F0C8") : Color(hex: "FFD89A"))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(Color.black.opacity(isPhoto ? 0.30 : 0))
+                .background(card.isCleared ? Color(hex: "2CC15D").opacity(isPhoto ? 0.42 : 0.22)
+                                           : Color(hex: "FF9F0A").opacity(isPhoto ? 0.42 : 0.22))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .fixedSize()
 
             Spacer(minLength: 4)
 
-            Text(card.dueLabel)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundColor(card.isCleared ? Color(hex: "9BE8B4") : Color(hex: "FFCF8A"))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(Color.black.opacity(isPhoto ? 0.30 : 0))
-                .background(card.isCleared ? Color(hex: "2CC15D").opacity(isPhoto ? 0.42 : 0.20)
-                                           : Color(hex: "FF9F0A").opacity(isPhoto ? 0.42 : 0.20))
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .fixedSize()
+            VStack(alignment: .trailing, spacing: 1) {
+                Text("持卡人")
+                    .font(.system(size: 8))
+                    .foregroundColor(.white.opacity(0.62))
+                Text(holderName)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundColor(.white.opacity(0.92))
+                    .lineLimit(1)
+            }
         }
     }
 
@@ -427,7 +494,7 @@ struct CardFace: View {
                 .font(.system(size: 9.5, weight: .medium))
                 .foregroundColor(.white.opacity(0.85))
             Text(value)
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)

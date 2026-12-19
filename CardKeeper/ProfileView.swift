@@ -172,26 +172,6 @@ struct ProfileView: View {
                 RowDivider(inset: 48)
 
                 HStack(spacing: 12) {
-                    IconBadge(text: "活", color: Palette.purple)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("活动提醒")
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(Palette.text)
-                        Text("按活动设置的周期提前提醒")
-                            .font(.system(size: 11.5))
-                            .foregroundColor(Palette.sub)
-                    }
-                    Spacer()
-                    Toggle("", isOn: $store.settings.actPush)
-                        .labelsHidden()
-                        .tint(Palette.green)
-                }
-                .padding(.horizontal, 15)
-                .padding(.vertical, 12)
-
-                RowDivider(inset: 48)
-
-                HStack(spacing: 12) {
                     IconBadge(text: "静", color: Palette.orange)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("免打扰时段")
@@ -211,10 +191,6 @@ struct ProfileView: View {
             }
         }
         .onChange(of: store.settings.billPush) { _ in
-            store.save()
-            Notifier.shared.refresh(store: store)
-        }
-        .onChange(of: store.settings.actPush) { _ in
             store.save()
             Notifier.shared.refresh(store: store)
         }
@@ -390,7 +366,7 @@ struct ProfileView: View {
                         Text("版本")
                             .font(.system(size: 14, weight: .medium))
                             .foregroundColor(Palette.text)
-                        Text("2.3 · 本地存储，数据不上传")
+                        Text("3.0 · 本地存储，数据不上传")
                             .font(.system(size: 11.5))
                             .foregroundColor(Palette.sub)
                     }

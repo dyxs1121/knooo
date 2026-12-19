@@ -38,20 +38,8 @@ struct RootView: View {
                 .tag(0)
                 .tabItem { Label("卡片", systemImage: "creditcard") }
 
-            BillsView()
-                .tag(1)
-                .tabItem { Label("账单", systemImage: "list.bullet.rectangle") }
-
-            ActivitiesView()
-                .tag(2)
-                .tabItem { Label("活动", systemImage: "sparkles") }
-
-            StatsView()
-                .tag(3)
-                .tabItem { Label("统计", systemImage: "chart.bar") }
-
             ProfileView()
-                .tag(4)
+                .tag(1)
                 .tabItem { Label("我的", systemImage: "person") }
         }
         .tint(Palette.blue)
