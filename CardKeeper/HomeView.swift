@@ -216,7 +216,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-            Text("卡管家 v3.0")
+            Text("卡管家 v3.0.1")
                 .font(.system(size: 10))
                 .foregroundColor(.white.opacity(0.28))
                 .padding(.horizontal, 20)

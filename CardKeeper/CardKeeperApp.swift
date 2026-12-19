@@ -131,7 +131,7 @@ struct QuickRecordView: View {
                         TextField("分类，留空自动识别", text: $category)
                     }
 
-                    if let card = selectedCard, amount > 0, !plannedActivities.isEmpty {
+                    if selectedCard != nil, amount > 0, !plannedActivities.isEmpty {
                         Section {
                             ForEach(plannedActivities) { act in
                                 HStack(spacing: 10) {

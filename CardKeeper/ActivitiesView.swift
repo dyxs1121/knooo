@@ -1687,7 +1687,12 @@ struct QuickAddActivitiesView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                     }
-                    .background(Palette.primaryButton.opacity(canAdd ? 1 : 0.4))
+                    .background(
+                        ZStack {
+                            Palette.primaryButton
+                        }
+                        .opacity(canAdd ? 1 : 0.4)
+                    )
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .disabled(!canAdd)
                     .padding(.horizontal, 20)
